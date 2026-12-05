@@ -6,7 +6,7 @@
 <header><strong>◈ NQT Practice Lab</strong><small>Personal interview preparation · TCS NQT</small><button id="homeBtn">Question bank</button></header>
 <main><section id="home"><div class="hero"><div class="muted">YOUR CODING WORKSPACE</div><h1>Build your interview confidence.</h1><p class="muted">Practice timed problems, test your code, and track your progress.</p><div class="stats" id="stats"></div></div><div id="tiers"></div></section>
 <section id="practice" class="hidden"><div class="row"><button id="back">← All questions</button><span id="crumb" class="muted"></span></div><div class="panes"><article class="panel"><h2 id="title"></h2><div id="tags" class="row"></div><h3>Problem statement</h3><p id="desc"></p><h3>Input / output format</h3><pre id="fmt"></pre><div id="samples"></div><a id="lc" target="_blank" rel="noopener noreferrer"></a></article>
-<section class="panel"><div class="toolbar"><select id="lang" aria-label="Programming language"><option>Python</option><option>JavaScript</option><option>C++</option><option>Java</option></select><div class="row"><span id="timer" class="timer"></span><button id="start">Start timer</button></div></div><textarea class="editor" id="code" aria-label="Code editor" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><div class="actions"><button id="run">Run samples · Ctrl+Enter</button><button id="submit" class="primary">Submit</button><button id="reset">Reset code</button></div><details id="judgeSettings"><summary>Judge0 server settings (C++ / Java)</summary><input id="server" type="url" aria-label="Judge0 server URL" value="https://ce.judge0.com"><p class="muted">Code and test inputs are sent to this server. Public servers may reject browser requests or rate-limit submissions.</p></details><div id="result" class="result" aria-live="polite">Run samples to check your solution.</div></section></div></section></main>
+<section class="panel"><div class="toolbar"><select id="lang" aria-label="Programming language"><option>Python</option><option>JavaScript</option><option>C++</option><option>Java</option></select><div class="row"><span id="timer" class="timer"></span><button id="start">Start timer</button></div></div><textarea class="editor" id="code" aria-label="Code editor" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><div class="actions"><button id="run">Run samples · Ctrl+Enter</button><button id="submit" class="primary">Submit</button><button id="cancel" hidden>Cancel run</button><button id="reset">Reset code</button></div><details id="judgeSettings"><summary>Judge0 server settings (C++ / Java)</summary><input id="server" type="url" aria-label="Judge0 server URL" value="https://ce.judge0.com"><p class="muted">Code and test inputs are sent to this server. Public servers may reject browser requests or rate-limit submissions.</p></details><button id="offline" hidden>Download Java test runner</button><p id="offlineHelp" class="muted" hidden>Run the downloaded file with Python 3 on a computer with a JDK. It checks the current Java editor code against this question’s tests.</p><div id="result" class="result" aria-live="polite">Run samples to check your solution.</div></section></div></section></main>
 <script src="questions.js"></script><script>
 'use strict';
 const $=id=>document.getElementById(id), key='nqt-lab-v1';
@@ -28,7 +28,7 @@ function renderHome(){ $('stats').replaceChildren();let solved=QUESTIONS.filter(
 function stopRun(){attempt++;if(worker)worker.terminate();worker=null;if(abort)abort.abort();abort=null;setBusy(false)}
 function home(){stopRun();q=null;$('practice').classList.add('hidden');$('home').classList.remove('hidden');renderHome()}
 function openQuestion(x){stopRun();q=x;$('home').classList.add('hidden');$('practice').classList.remove('hidden');$('crumb').textContent=x.tier==='ninja'?'Ninja':'Digital & Prime';$('title').textContent=x.title;$('tags').replaceChildren(node('span',x.topic,'tag'),node('span',x.diff,'tag'));$('desc').textContent=x.desc;$('fmt').textContent=x.fmt;$('lc').href=x.lc;$('lc').textContent=(x.id==='second'?'Related LeetCode #':'LeetCode #')+x.lcn+' ↗';$('samples').replaceChildren();x.tests.filter(t=>!t.h).forEach((t,i)=>{let s=node('div',undefined,'sample');s.append(node('h3','Sample '+(i+1)));let g=node('div',undefined,'samplegrid');for(const [label,val] of [['Input',t.i],['Output',t.o]]){let c=node('div');c.append(node('span',label,'muted'),node('pre',val));g.append(c)}s.append(g);$('samples').append(s)});$('lang').value=state.lang;loadCode();$('result').textContent='Run samples to check your solution.';updateTimer();window.scrollTo(0,0)}
-function loadCode(){$('code').value=state.codes[q.id]?.[state.lang]??templates[state.lang];$('judgeSettings').open=['C++','Java'].includes(state.lang)}
+function loadCode(){$('offline').hidden=$('offlineHelp').hidden=state.lang!=='Java';$('code').value=state.codes[q.id]?.[state.lang]??templates[state.lang];$('judgeSettings').open=['C++','Java'].includes(state.lang)}
 function updateTimer(){if(!q)return;let r=record(),e=elapsed(r),left=limit(q)-e;$('timer').textContent=r.solved?'Solved in '+clock(e):!r.start?clock(limit(q)):left>=0?clock(left):'Over by '+clock(-left);$('timer').classList.toggle('warning',!r.solved&&!!r.start&&left<=300);$('start').classList.toggle('hidden',!!r.start||!!r.solved)}
 $('start').onclick=()=>{if(q&&!record().start&&!record().solved){record().start=Date.now();save();updateTimer()}};setInterval(updateTimer,250);
 $('code').oninput=()=>{if(q){(state.codes[q.id]??={})[state.lang]=$('code').value;save()}};
@@ -36,7 +36,8 @@ $('lang').onchange=()=>{state.lang=$('lang').value;save();loadCode()};
 $('reset').onclick=()=>{if(confirm('Replace this language’s saved code with the starter template?')){$('code').value=templates[state.lang];$('code').oninput()}};
 $('code').addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();let x=$('code');x.setRangeText('    ',x.selectionStart,x.selectionEnd,'end');x.oninput()}});document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key==='Enter'&&q&&!busy){e.preventDefault();execute(false)}});
 $('homeBtn').onclick=$('back').onclick=home;$('server').value=state.server;$('server').onchange=()=>{state.server=$('server').value.trim();save()};
-function setBusy(v){busy=v;for(const id of ['run','submit','reset','lang','server'])$(id).disabled=v}
+$('cancel').onclick=()=>{stopRun();$('result').textContent='Run cancelled. Your code is saved.'};
+function setBusy(v){busy=v;$('cancel').hidden=!v;for(const id of ['run','submit','reset','lang','server'])$(id).disabled=v}
 function norm(s){return String(s??'').replace(/\r\n/g,'\n').split('\n').map(x=>x.trimEnd()).join('\n').trimEnd()}
 const workerSource=`
 let py;
@@ -59,9 +60,99 @@ self.onmessage=async e=>{
 function localRun(language,code,tests,token,onResult){return new Promise((resolve,reject)=>{const url=URL.createObjectURL(new Blob([workerSource],{type:'text/javascript'}));const w=new Worker(url);URL.revokeObjectURL(url);worker=w;let next=0;const timeout=setTimeout(()=>{w.terminate();if(worker===w)worker=null;onResult(next,{error:'Time limit exceeded',output:''});resolve()},language==='Python'?30000:8000);const finish=()=>{clearTimeout(timeout);w.terminate();if(worker===w)worker=null};w.onmessage=e=>{if(token!==attempt){finish();return resolve()}const m=e.data;if(m.fatal){finish();reject(Error(m.fatal))}else if(m.done){finish();resolve()}else{next=m.k+1;onResult(m.k,m)}};w.onerror=e=>{finish();reject(Error(e.message||'Worker failed'))};w.postMessage({language,code,tests})})}
 function b64(s){const bytes=new TextEncoder().encode(s);let out='';for(let i=0;i<bytes.length;i+=8192)out+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(out)}
 function decode(s){if(!s)return '';return new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)))}
-async function remoteRun(language,code,tests,token,onResult){const controller=new AbortController();abort=controller;let base=state.server.replace(/\/+$/,'');if(!/^https:\/\//i.test(base)&&!/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(base))throw Error('Enter an HTTPS Judge0 server URL.');const timeout=setTimeout(()=>controller.abort(),120000);async function request(path,opts={}){let response=await fetch(base+path,{...opts,signal:controller.signal});if(!response.ok)throw Error('Judge0 HTTP '+response.status+' — check server access / rate limits.');return response.json()}
-try{let submitted=await request('/submissions/batch?base64_encoded=true',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({submissions:tests.map(t=>({language_id:language==='C++'?54:62,source_code:b64(code),stdin:b64(t.i),cpu_time_limit:3,wall_time_limit:8}))})});if(!Array.isArray(submitted)||submitted.some(s=>!s.token))throw Error('Judge0 did not return all submission tokens: '+JSON.stringify(submitted).slice(0,500));let tokens=submitted.map(s=>s.token);let seen=new Set();while(seen.size<tests.length&&token===attempt){await new Promise(r=>setTimeout(r,1000));let data=await request('/submissions/batch?tokens='+encodeURIComponent(tokens.join(','))+'&base64_encoded=true&fields=token,status,stdout,stderr,compile_output,message');if(!Array.isArray(data.submissions))throw Error('Unexpected Judge0 response');for(const s of data.submissions){let i=tokens.indexOf(s.token);if(i<0||seen.has(i)||!(s.status?.id>2))continue;seen.add(i);onResult(i,{output:decode(s.stdout),error:s.status.id===3?'':(s.status.description+': '+[s.compile_output,s.stderr,s.message].filter(Boolean).map(decode).join('\n'))})}}}finally{clearTimeout(timeout);if(abort===controller)abort=null}}
-async function execute(all){if(!q||busy)return;let current=q,token=++attempt,language=state.lang,code=$('code').value;let tests=current.tests.filter(t=>all||!t.h);if(!record().start&&!record().solved){record().start=Date.now();save();updateTimer()}setBusy(true);let results=Array(tests.length).fill(null),failure=null;const root=$('result');function draw(message){root.replaceChildren(node('h3',message));let hidden=0,sample=0;tests.forEach((t,i)=>{let label=t.h?'Hidden test '+(++hidden):'Sample '+(++sample),r=results[i];root.append(node('div',label+' · '+(!r?'Pending':r.ok?'Passed':'Failed'),'testrow '+(!r?'muted':r.ok?'pass':'fail')))});if(failure!==null){let t=tests[failure],r=results[failure];root.append(node('h3','First failure'));for(const [label,val] of [['Input',t.h&&t.i.length>300?t.i.slice(0,300)+'…':t.i],['Expected output',t.o],[r.error?'Error':'Your output',r.error||r.output]])root.append(node('span',label,'muted'),node('pre',String(val??'').slice(0,10000)))}}function onResult(i,r){if(token!==attempt||i>=tests.length)return;results[i]={...r,ok:!r.error&&norm(r.output)===norm(tests[i].o)};if(!results[i].ok&&(failure===null||i<failure))failure=i;draw('Testing… '+results.filter(Boolean).length+'/'+tests.length)}
-draw('Running '+language+'…');try{if(['Python','JavaScript'].includes(language))await localRun(language,code,tests,token,onResult);else await remoteRun(language,code,tests,token,onResult);if(token!==attempt)return;let passed=results.every(r=>r?.ok);if(passed&&all&&!record().solved){let r=record();r.taken=elapsed(r);r.late=r.taken>limit(q);r.solved=true;save();updateTimer()}draw(passed?(all?'Accepted — all tests passed':'All samples passed'):(results.some(r=>r?.error?.includes('Time limit exceeded'))?'Time limit exceeded':'Not accepted — see test results'))}catch(e){if(token===attempt){draw('Execution unavailable');root.append(node('p',String(e.message||e),'fail'))}}finally{if(token===attempt)setBusy(false)}}
+async function remoteRun(language, code, tests, token, onResult, onProgress) {
+    const base = state.server.trim().replace(/\/+$/, '');
+    if (!/^https:\/\//i.test(base) && !/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(base)) {
+        throw Error('Enter an HTTPS Judge0 server address in the settings.');
+    }
+    const control = new AbortController();
+    abort = control;
+    const started = Date.now();
+    let stage = 'Sending tests to Judge0';
+    let requestTimer;
+    let reason = '';
+    const deadline = setTimeout(() => {
+        reason = 'Judge0 did not finish within two minutes. Try again later or use a different Judge0 server.';
+        control.abort();
+    }, 120000);
+    const showProgress = () => {
+        if (token === attempt) onProgress(stage + ' · ' + Math.floor((Date.now() - started) / 1000) + 's');
+    };
+    const ticker = setInterval(showProgress, 1000);
+    async function request(path, options) {
+        requestTimer = setTimeout(() => {
+            reason = 'Judge0 did not respond to the request within 20 seconds. Check the server address or try again later.';
+            control.abort();
+        }, 20000);
+        try {
+            const response = await fetch(base + path, {...options, signal: control.signal, cache:'no-store'});
+            if (!response.ok) {
+                const detail = (await response.text()).slice(0, 240);
+                throw Error('Judge0 HTTP ' + response.status + (detail ? ' — ' + detail : ''));
+            }
+            return await response.json();
+        } catch (error) {
+            if (control.signal.aborted) throw Error(reason || 'Run cancelled.');
+            if (error instanceof TypeError) throw Error('The browser could not reach Judge0. Check the connection and whether this server permits requests from your website.');
+            throw error;
+        } finally { clearTimeout(requestTimer); }
+    }
+    try {
+        showProgress();
+        const encoded = b64(code);
+        const submissions = tests.map(t => ({
+            language_id: language === 'Java' ? 62 : 54,
+            source_code: encoded, stdin: b64(t.i)
+        }));
+        const batch = await request('/submissions/batch?base64_encoded=true', {
+            method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({submissions})
+        });
+        if (!Array.isArray(batch) || batch.length !== tests.length || batch.some(x => !x?.token)) {
+            throw Error('Judge0 rejected the batch. ' + JSON.stringify(batch).slice(0, 320));
+        }
+        const indices = new Map(batch.map((item, i) => [item.token, i]));
+        const finished = new Set();
+        const tokens = encodeURIComponent(batch.map(item => item.token).join(','));
+        stage = 'Judge0 received ' + batch.length + ' tests. Waiting for results';
+        showProgress();
+        while (finished.size < batch.length && token === attempt) {
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            const data = await request('/submissions/batch?tokens=' + tokens +
+                '&base64_encoded=true&fields=token,status,stdout,stderr,compile_output,message');
+            if (!Array.isArray(data.submissions)) throw Error('Judge0 returned an unreadable status response.');
+            let queued = 0, running = 0;
+            for (const item of data.submissions) {
+                const i = indices.get(item?.token);
+                if (i === undefined || finished.has(i)) continue;
+                const id = item.status?.id;
+                if (id === 1) {queued++; continue;}
+                if (id === 2) {running++; continue;}
+                if (!(id > 2)) continue;
+                finished.add(i);
+                const details = [item.compile_output,item.stderr,item.message].filter(Boolean).map(decode).join('\n');
+                onResult(i, {output:decode(item.stdout), error:id === 3 ? '' : [item.status.description, details].filter(Boolean).join('\n')});
+            }
+            stage = 'Judge0: ' + queued + ' queued, ' + running + ' running, ' + finished.size + '/' + batch.length + ' finished';
+            showProgress();
+        }
+    } finally {
+        clearTimeout(deadline);
+        clearTimeout(requestTimer);
+        clearInterval(ticker);
+        if (abort === control) abort = null;
+    }
+}
+async function execute(all){if(!q||busy)return;let current=q,token=++attempt,language=state.lang,code=$('code').value;let tests=current.tests.filter(t=>all||!t.h);if(!record().start&&!record().solved){record().start=Date.now();save();updateTimer()}setBusy(true);let results=Array(tests.length).fill(null),failure=null;const root=$('result');function draw(message,stopped=false){root.replaceChildren(node('h3',message));let hidden=0,sample=0;tests.forEach((t,i)=>{let label=t.h?'Hidden test '+(++hidden):'Sample '+(++sample),r=results[i];root.append(node('div',label+' · '+(!r?(stopped?'No result':'Pending'):r.ok?'Passed':'Failed'),'testrow '+(!r?'muted':r.ok?'pass':'fail')))});if(failure!==null){let t=tests[failure],r=results[failure];root.append(node('h3','First failure'));for(const [label,val] of [['Input',t.h&&t.i.length>300?t.i.slice(0,300)+'…':t.i],['Expected output',t.o],[r.error?'Error':'Your output',r.error||r.output]])root.append(node('span',label,'muted'),node('pre',String(val??'').slice(0,10000)))}}function onResult(i,r){if(token!==attempt||i>=tests.length)return;results[i]={...r,ok:!r.error&&norm(r.output)===norm(tests[i].o)};if(!results[i].ok&&(failure===null||i<failure))failure=i;draw('Testing… '+results.filter(Boolean).length+'/'+tests.length)}
+draw('Running '+language+'…');try{if(['Python','JavaScript'].includes(language))await localRun(language,code,tests,token,onResult);else await remoteRun(language,code,tests,token,onResult,draw);if(token!==attempt)return;let passed=results.every(r=>r?.ok);if(passed&&all&&!record().solved){let r=record();r.taken=elapsed(r);r.late=r.taken>limit(q);r.solved=true;save();updateTimer()}draw(passed?(all?'Accepted — all tests passed':'All samples passed'):(results.some(r=>r?.error?.includes('Time limit exceeded'))?'Time limit exceeded':'Not accepted — see test results'))}catch(e){if(token===attempt){draw('Execution unavailable',true);root.append(node('p',String(e.message||e),'fail'))}}finally{if(token===attempt)setBusy(false)}}
+$('offline').onclick = () => {
+    const payload = b64(JSON.stringify({code:$('code').value, tests:q.tests}));
+    const script = 'PAYLOAD = "' + payload + '"\n' + "\"\"\"Run with python3 nqt_java_tests.py. Requires a JDK with javac and java.\"\"\"\nimport base64\nimport json\nimport shutil\nimport subprocess\nimport tempfile\nfrom pathlib import Path\n\ndef normalized(data):\n    return '\\n'.join(line.rstrip() for line in data.replace('\\r\\n', '\\n').split('\\n')).rstrip()\n\ndef main():\n    payload = json.loads(base64.b64decode(PAYLOAD))\n    if not shutil.which('javac') or not shutil.which('java'):\n        raise SystemExit('Install a JDK and make java and javac available on PATH.')\n    with tempfile.TemporaryDirectory() as directory:\n        path = Path(directory) / 'Main.java'\n        path.write_text(payload['code'], encoding='utf-8')\n        subprocess.run(['javac', '-encoding', 'UTF-8', str(path)], check=True, timeout=30)\n        for i, test in enumerate(payload['tests'], 1):\n            label = 'Sample '+str(i) if not test['h'] else 'Hidden test '+str(i-2)\n            try:\n                result = subprocess.run(['java', '-cp', directory, 'Main'], input=test['i'],\n                                        capture_output=True, text=True, timeout=8, cwd=directory)\n            except subprocess.TimeoutExpired:\n                raise SystemExit(label+' exceeded 8 seconds.')\n            if result.returncode or normalized(result.stdout) != normalized(test['o']):\n                print(label+' failed. Input:', test['i'][:300], 'Expected:', test['o'],\n                      'Output:', result.stdout[:2000], 'Error:', result.stderr[:2000], sep='\\n')\n                raise SystemExit(1)\n            print(label+' passed')\n    print('All tests passed.')\nif __name__ == '__main__':\n    main()\n";
+    const url = URL.createObjectURL(new Blob([script], {type:'application/octet-stream'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'nqt_java_tests.py';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(url), 1000);
+};
 $('run').onclick=()=>execute(false);$('submit').onclick=()=>execute(true);renderHome();
 </script></body></html>
